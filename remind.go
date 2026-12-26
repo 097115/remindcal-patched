@@ -17,7 +17,7 @@ import (
 func getToday(filename string, year int, month int, day int, maxLineWidth int) []string {
 	var outb, errb bytes.Buffer
 	dateStr := fmt.Sprintf("%04d-%02d-%02d", year, month, day)
-	cmd := exec.Command("remind", filename, dateStr)	
+	cmd := exec.Command("remind", "-b1", filename, dateStr)	
     cmd.Stdout = &outb
 	cmd.Stderr = &errb
 
@@ -58,7 +58,7 @@ func getEvents(filename string, year int, month int, nrOfMonth int) (eventsArr [
 	var outb, errb bytes.Buffer
 	dateStr := fmt.Sprintf("%04d-%02d-%02d", year, month, 1)
 
-	cmd := exec.Command("remind", "-ppp" + strconv.Itoa(nrOfMonth), "-g", filename, dateStr)	
+	cmd := exec.Command("remind", "-b1", "-ppp" + strconv.Itoa(nrOfMonth), "-g", filename, dateStr)	
     cmd.Stdout = &outb
 	cmd.Stderr = &errb
 
