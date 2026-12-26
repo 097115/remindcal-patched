@@ -224,6 +224,7 @@ func DrawingLoop(filename string, todayWinEnabled bool, debug bool) {
 	Init_pair(2, COLOR_CYAN, -1);
 	Init_pair(3, COLOR_YELLOW, -1);
 	Init_pair(5, COLOR_WHITE, COLOR_BLUE);
+	Init_pair(6, COLOR_WHITE, COLOR_RED);
 
 	// Signal Handling for Terminal Resize Detection
 	c := make(chan os.Signal, 1)
@@ -290,7 +291,7 @@ func DrawingLoop(filename string, todayWinEnabled bool, debug bool) {
 			todayWin.Refresh()
 		}
 
-		drawStatus(statusWin, cols, statusMessage)
+		drawStatus(statusWin, cols, statusMessage, 5)
 		statusWin.Refresh()
 
 		c := Getch()
@@ -371,6 +372,46 @@ func DrawingLoop(filename string, todayWinEnabled bool, debug bool) {
 				openEditor(editorFilename, lineno)
 				updateEvents = true
 				updateToday = true
+			case 'd':
+				if activeWin != EVENTS_WIN {
+					statusMessage = "Switch to events window (TAB) to delete"
+					break
+				}
+				dayEvents, ok := events[d.NumericString()]
+				if !ok || selectedEvent < 0 || selectedEvent >= len(dayEvents) {
+					statusMessage = "No event selected"
+					break
+				}
+
+				target := dayEvents[selectedEvent]
+				if target.Filename == "" || target.Lineno <= 0 {
+					statusMessage = "Cannot determine source line for event"
+					break
+				}
+
+				// show confirmation prompt in the status bar
+				drawStatus(statusWin, cols, fmt.Sprintf("Delete '%s'? (Y/n)", trimMessage(target.Message, cols-25)), 6)
+				statusWin.Refresh()
+
+				// temporarily switch from Halfdelay to blocking Getch for confirmation
+				Cbreak()
+				confirm := Getch()
+				Halfdelay(4)
+
+				if confirm == 'y' || confirm == 'Y' || confirm == '\r' || confirm == '\n' {
+					if err := deleteReminderLine(target.Filename, target.Lineno); err != nil {
+						statusMessage = fmt.Sprintf("Delete failed: %v", err)
+					} else {
+						statusMessage = "Reminder deleted"
+						if selectedEvent >= len(dayEvents)-1 && selectedEvent > 0 {
+							selectedEvent--
+						}
+						updateEvents = true
+						updateToday = true
+					}
+				} else {
+					statusMessage = "Deletion cancelled"
+				}
 			case -1: // skip ERR ( see halfdelay )
 			case KEY_RESIZE:
 			default: 
@@ -622,20 +663,23 @@ func drawToday(win *Window, h int, w int, y int, x int, yOffset int, active bool
 	Wattroff(win, COLOR_PAIR(1))
 }
 
-func drawStatus(win *Window, width int, message string) {
+func drawStatus(win *Window, width int, message string, pair int) {
 	padding := 1
-	maxMessage := width-2*padding
+	maxMessage := width - 2*padding
 
 	// status message
-	Wattron(win, COLOR_PAIR(5))
+	Wattron(win, COLOR_PAIR(pair))
 	Mvwhline(win, 0, 0, ACS_HLINE, width)
 	if len(message) > maxMessage { message = message[:maxMessage] }
-	Mvwprintw(win, 0, padding, message)
-	Wattroff(win, COLOR_PAIR(5))
+	if message != "" {
+		Mvwprintw(win, 0, padding, " " + message + " ")
+	}
+	Wattroff(win, COLOR_PAIR(pair))
 
 	// controls
-	Mvwprintw(win, 1, padding, "q:Quit TAB:ChgWin  e:Edit  h:Left  j:Down  k:Up  l:Right")
+	Mvwprintw(win, 1, padding, "q:Quit TAB:ChgWin  e:Edit  d:Del  h:Left  j:Down  k:Up  l:Right")
 }
+
 
 
 func DaysInMonth(year int, month time.Month) int {

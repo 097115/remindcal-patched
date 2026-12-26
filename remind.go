@@ -10,6 +10,7 @@ import (
 	"time"
 	"encoding/json"
 	"path/filepath"
+	"bufio"
 )
 
 // Gets reminders for today and puts the output into array of lines ([]string) 
@@ -172,4 +173,44 @@ func openEditor(filename string, lineno int) {
 
 	err := cmd.Run()
 	if err != nil { panic(err) }
+}
+
+func deleteReminderLine(filename string, lineno int) error {
+	if filename == "" || lineno <= 0 {
+		return fmt.Errorf("invalid file or line number")
+	}
+
+	info, err := os.Stat(filename)
+	if err != nil {
+		return err
+	}
+
+	inFile, err := os.Open(filename)
+	if err != nil {
+		return err
+	}
+	defer inFile.Close()
+
+	var lines []string
+	scanner := bufio.NewScanner(inFile)
+	currentLine := 1
+	deleted := false
+
+	for scanner.Scan() {
+		if currentLine == lineno {
+			deleted = true
+		} else {
+			lines = append(lines, scanner.Text())
+		}
+		currentLine++
+	}
+	if err := scanner.Err(); err != nil {
+		return err
+	}
+	if !deleted {
+		return fmt.Errorf("line %d not found in %s", lineno, filename)
+	}
+
+	output := strings.Join(lines, "\n") + "\n"
+	return os.WriteFile(filename, []byte(output), info.Mode().Perm())
 }

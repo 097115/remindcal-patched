@@ -44,6 +44,9 @@ func Initscr() (stdscr *Window, err error) {
 func Raw() {
 	C.raw()
 }
+func Cbreak() {
+	C.cbreak()
+}
 func Echo() {
 	C.echo()
 }
