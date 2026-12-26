@@ -9,10 +9,10 @@ package main
 #include <ncurses.h>
 
 int go_mvprintw(int y, int x, char *name) {
-	return mvprintw(y, x, name);
+	return mvprintw(y, x, "%s", name);
 }
 int go_mvwprintw(WINDOW *win, int y, int x, char *name) {
-	return mvwprintw(win, y, x, name);
+	return mvwprintw(win, y, x, "%s", name);
 }
 
 // normally a macro but to make it go ready we use pointers instead
