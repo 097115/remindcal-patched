@@ -163,8 +163,24 @@ func openEditor(filename string, lineno int) {
 	// for certain editors jump to lineno as well
 	var cmd *exec.Cmd
 	switch filepath.Base(editor) {
-	case "vi", "vim", "nano", "emacs":
-		cmd = exec.Command(editor, "+" + strconv.Itoa(lineno), filename)
+	case "vi", "vim", "nvim":
+		if lineno > 0 {
+			cmd = exec.Command(editor, "+"+strconv.Itoa(lineno), filename)
+		} else {
+			cmd = exec.Command(editor, "+", filename)
+		}
+	case "nano":
+		if lineno > 0 {
+			cmd = exec.Command(editor, "+"+strconv.Itoa(lineno), filename)
+		} else {
+			cmd = exec.Command(editor, "+-1", filename)
+		}
+	case "emacs", "emacsclient":
+		if lineno > 0 {
+			cmd = exec.Command(editor, "+"+strconv.Itoa(lineno), filename)
+		} else {
+			cmd = exec.Command(editor, filename, "--eval", "(goto-char (point-max))")
+		}
 	default:
 		cmd = exec.Command(editor, filename)
 	}
