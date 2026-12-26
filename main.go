@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"math"
 	"os"
+	"regexp"
 	"os/signal"
 	"syscall"
 )
@@ -394,6 +395,16 @@ func trimMessage(message string, max int) string {
 
 
 //@TODO really bad way to do it in gerneral
+var timePrefixRegex = regexp.MustCompile(`^(\d{1,2}:\d{2}(?:-\d{1,2}:\d{2})?)\s+(.*)$`)
+
+func splitTimestamp(message string) (timestamp, body string, hasTime bool) {
+	matches := timePrefixRegex.FindStringSubmatch(message)
+	if len(matches) == 3 {
+		return matches[1], matches[2], true
+	}
+	return "", message, false
+}
+
 func drawEvents(
 	win *Window, 
 	h int, w int, y int, x int, active bool,
@@ -427,13 +438,24 @@ func drawEvents(
 
 		if dayEvents, ok := events[d.NumericString()]; ok {
 			for ei, event := range dayEvents {
-				if row > yOffset { 
-					if count == daySelection && ei == eventSelection {  
-						Wattron(win, attrs)
-					}
+				if row > yOffset {
+					isSelected := (count == daySelection && ei == eventSelection)
+					msg := trimMessage(event.Message, maxMessage)
+					ts, body, hasTime := splitTimestamp(msg)
 					
-					Mvwprintw(win, y+row-yOffset, 1+wPadding, trimMessage(event.Message, maxMessage)) 
-					Wattroff(win, attrs)
+					if hasTime && !isSelected {
+						Wattron(win, COLOR_PAIR(2)) // cyan
+						Mvwprintw(win, y+row-yOffset, 1+wPadding, ts)
+						Wattroff(win, COLOR_PAIR(2))
+						
+						Mvwprintw(win, y+row-yOffset, 1+wPadding+len(ts), " "+body)
+					} else {
+						if isSelected {
+							Wattron(win, attrs)
+						}
+						Mvwprintw(win, y+row-yOffset, 1+wPadding, msg)
+						Wattroff(win, attrs)
+					}
 				}
 				row++
 				if row >= h-2+yOffset { break }
